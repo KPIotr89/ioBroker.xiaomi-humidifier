@@ -1,0 +1,47 @@
+{
+  "name": "iobroker.xiaomi-humidifier",
+  "version": "0.1.0",
+  "description": "Local miIO control of the Xiaomi Mi Smart Antibacterial Humidifier (Deerma, deerma.humidifier.jsq) - no cloud, no extra runtime dependencies",
+  "author": {
+    "name": "Piotr Kalbarczyk",
+    "email": "kalbarczyk.piotr@gmail.com"
+  },
+  "homepage": "https://github.com/KPIotr89/ioBroker.xiaomi-humidifier",
+  "license": "MIT",
+  "keywords": [
+    "ioBroker",
+    "xiaomi",
+    "deerma",
+    "humidifier",
+    "miio",
+    "loxone",
+    "smarthome"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KPIotr89/ioBroker.xiaomi-humidifier.git"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@iobroker/adapter-core": "^3.4.3"
+  },
+  "main": "main.js",
+  "files": [
+    "admin/",
+    "lib/",
+    "io-package.json",
+    "LICENSE",
+    "main.js"
+  ],
+  "scripts": {
+    "lint": "node --check main.js && node --check lib/miio.js && node --check lib/humidifier.js && node --check lib/objects.js",
+    "test": "npm run lint && node --test test/miio.test.js test/humidifier.test.js",
+    "smoke": "node tools/smoke-test.js"
+  },
+  "bugs": {
+    "url": "https://github.com/KPIotr89/ioBroker.xiaomi-humidifier/issues"
+  },
+  "readmeFilename": "README.md"
+}

@@ -1,0 +1,39 @@
+{
+  "i18n": false,
+  "type": "panel",
+  "items": {
+    "ip": {
+      "type": "text",
+      "label": "Adres IP nawilżacza",
+      "help": "np. 192.168.0.150 — najlepiej stała dzierżawa DHCP",
+      "sm": 12,
+      "md": 6,
+      "lg": 4
+    },
+    "token": {
+      "type": "password",
+      "label": "Token miIO",
+      "help": "32 znaki hex — z Xiaomi Cloud Tokens Extractor; zapisywany zaszyfrowany",
+      "visible": true,
+      "validator": "!data.token || /^[0-9a-fA-F]{32}$/.test(data.token.trim())",
+      "validatorErrorText": "Token musi mieć dokładnie 32 znaki 0-9 / a-f",
+      "validatorNoSaveOnError": true,
+      "newLine": true,
+      "sm": 12,
+      "md": 6,
+      "lg": 4
+    },
+    "interval": {
+      "type": "number",
+      "label": "Odpytywanie [s]",
+      "help": "Urządzenie nie wysyła powiadomień — stan jest odpytywany (min. 10 s)",
+      "min": 10,
+      "max": 3600,
+      "default": 30,
+      "newLine": true,
+      "sm": 6,
+      "md": 3,
+      "lg": 2
+    }
+  }
+}

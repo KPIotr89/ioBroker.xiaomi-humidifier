@@ -1,0 +1,70 @@
+{
+  "common": {
+    "name": "xiaomi-humidifier",
+    "version": "0.1.0",
+    "news": {
+      "0.1.0": {
+        "en": "Initial release: local miIO control (power, mode, target humidity, LED, buzzer) with own protocol implementation",
+        "de": "Erste Version: lokale miIO-Steuerung (Ein/Aus, Modus, Zielfeuchte, LED, Signalton) mit eigener Protokoll-Implementierung",
+        "pl": "Pierwsza wersja: lokalne sterowanie miIO (zasilanie, tryb, wilgotnosc docelowa, LED, sygnal) z wlasna implementacja protokolu"
+      }
+    },
+    "titleLang": {
+      "en": "Xiaomi Humidifier (Deerma, local)",
+      "de": "Xiaomi Luftbefeuchter (Deerma, lokal)",
+      "pl": "Nawilzacz Xiaomi (Deerma, lokalnie)"
+    },
+    "desc": {
+      "en": "Controls the Xiaomi Mi Smart Antibacterial Humidifier locally over the miIO protocol (UDP 54321), no cloud.",
+      "de": "Steuert den Xiaomi Mi Smart Antibacterial Humidifier lokal ueber das miIO-Protokoll (UDP 54321), ohne Cloud.",
+      "pl": "Steruje nawilzaczem Xiaomi Mi Smart Antibacterial Humidifier lokalnie przez protokol miIO (UDP 54321), bez chmury."
+    },
+    "platform": "Javascript/Node.js",
+    "mode": "daemon",
+    "enabled": true,
+    "compact": true,
+    "connectionType": "local",
+    "dataSource": "poll",
+    "icon": "xiaomi-humidifier.png",
+    "extIcon": "https://raw.githubusercontent.com/KPIotr89/ioBroker.xiaomi-humidifier/main/admin/xiaomi-humidifier.png",
+    "readme": "https://github.com/KPIotr89/ioBroker.xiaomi-humidifier/blob/main/README.md",
+    "loglevel": "info",
+    "type": "climate-control",
+    "keywords": [
+      "xiaomi",
+      "deerma",
+      "humidifier",
+      "miio"
+    ],
+    "adminUI": {
+      "config": "json"
+    },
+    "dependencies": [
+      {
+        "js-controller": ">=5.0.19"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "admin": ">=6.13.16"
+      }
+    ],
+    "authors": [
+      "Piotr Kalbarczyk <kalbarczyk.piotr@gmail.com>"
+    ],
+    "license": "MIT"
+  },
+  "encryptedNative": [
+    "token"
+  ],
+  "protectedNative": [
+    "token"
+  ],
+  "native": {
+    "ip": "",
+    "token": "",
+    "interval": 30
+  },
+  "objects": [],
+  "instanceObjects": []
+}
