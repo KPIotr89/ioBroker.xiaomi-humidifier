@@ -16,7 +16,8 @@ class XiaomiHumidifier extends utils.Adapter {
         this.humidifier = null;
         this.pollTimer = null;
         this.unloaded = false;
-        this.connected = null; // null = unknown yet, so the first failure is logged
+        // Not "connected": utils.Adapter already owns that property (js-controller DB link).
+        this.deviceOnline = null; // null = unknown yet, so the first failure is logged
         this.infoDone = false;
         this.lastError = '';
         this.readChain = Promise.resolve();
@@ -141,18 +142,18 @@ class XiaomiHumidifier extends utils.Adapter {
     }
 
     async setConnected(online) {
-        if (this.connected === online) {
+        if (this.deviceOnline === online) {
             return;
         }
-        if (online && this.connected === false) {
+        if (online && this.deviceOnline === false) {
             this.log.info('Humidifier reachable again');
         }
-        this.connected = online;
+        this.deviceOnline = online;
         await this.setStateAsync('info.connection', { val: online, ack: true });
     }
 
     async handleError(e) {
-        const wasConnected = this.connected;
+        const wasOnline = this.deviceOnline;
         // A device-level error means it answered - it is reachable, the request is the problem.
         await this.setConnected(e.code === 'DEVICE');
 
@@ -164,7 +165,7 @@ class XiaomiHumidifier extends utils.Adapter {
             hint = ' - the token does not match this device';
         }
         // warn only when something changes, otherwise debug - no spam every interval
-        const changed = wasConnected !== this.connected || msg !== this.lastError;
+        const changed = wasOnline !== this.deviceOnline || msg !== this.lastError;
         this.log[changed ? 'warn' : 'debug'](`Read failed (${msg})${hint}`);
         this.lastError = msg;
     }

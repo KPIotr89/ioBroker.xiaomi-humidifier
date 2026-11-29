@@ -1,8 +1,13 @@
 {
   "common": {
     "name": "xiaomi-humidifier",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "news": {
+      "0.1.1": {
+        "en": "Fix: info.connection stayed false - internal flag collided with Adapter.connected; token masked in debug logs",
+        "de": "Fix: info.connection blieb false - interne Variable kollidierte mit Adapter.connected; Token in Debug-Logs maskiert",
+        "pl": "Poprawka: info.connection zostawal false - wewnetrzna flaga kolidowala z Adapter.connected; token maskowany w logach debug"
+      },
       "0.1.0": {
         "en": "Initial release: local MIoT control of deerma.humidifier.jsq5 (power, mode, target humidity, LED, buzzer, fault), legacy miIO for jsq/jsq1, own protocol implementation",
         "de": "Erste Version: lokale MIoT-Steuerung von deerma.humidifier.jsq5 (Ein/Aus, Modus, Zielfeuchte, LED, Signalton, Stoerung), Legacy-miIO fuer jsq/jsq1, eigene Protokoll-Implementierung",
