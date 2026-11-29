@@ -7,7 +7,7 @@
  *
  *   XIAOMI_TOKEN=<32 hex> node tools/smoke-test.js 192.168.0.150 [--verbose] [--batch] [--toggle-led]
  *
- *   --batch       also try all legacy properties in one get_prop call
+ *   --batch       legacy models only: try all properties in one get_prop call
  *                 (python-miio asks one at a time; this checks whether that is needed)
  *   --toggle-led  flip the display LED, read back, restore it
  */
@@ -47,9 +47,12 @@ const log = {
         const state = await h.read();
         console.log(`read       : protocol ${h.protocol}  (${Date.now() - t0} ms)`);
         console.log(`raw        : ${JSON.stringify(h.lastRaw)}`);
+        if (h.protocol === 'miot') {
+            console.log('             (fault 2/2 and tank 7/2 meaning: compare with the tank on / off / empty)');
+        }
         console.log(`state      : ${JSON.stringify(state)}`);
 
-        if (process.argv.includes('--batch')) {
+        if (process.argv.includes('--batch') && h.protocol === 'legacy') {
             t0 = Date.now();
             try {
                 const all = await device.send('get_prop', LEGACY_PROPS);

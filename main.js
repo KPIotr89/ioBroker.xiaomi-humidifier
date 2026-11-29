@@ -186,7 +186,7 @@ class XiaomiHumidifier extends utils.Adapter {
                 await this.refresh();
             }
             if (key === 'target_humidity') {
-                const clamped = toTarget(state.val);
+                const clamped = toTarget(state.val, this.humidifier.targetMax);
                 if (clamped !== Number(state.val)) {
                     this.log.info(`Target humidity ${state.val} clamped to ${clamped}`);
                 }

@@ -81,27 +81,73 @@ test('legacy commands', async () => {
     await assert.rejects(h.setMode('x'), e => e.code === 'ARG');
 });
 
-test('falls back to MIoT for a known model when get_prop is rejected', async () => {
+// MIoT get_properties reply as a jsq5 would send it (values made up, structure per spec)
+const JSQ5_VALUES = {
+    '2/1': true, '2/2': 0, '2/5': 4, '2/6': 55, '3/1': 43, '3/7': 22.5, '5/1': false, '6/1': true, '7/1': false, '7/2': false,
+};
+
+test('jsq5 uses MIoT directly - no get_prop at all', async () => {
     const dev = fakeDevice((method, params) => {
-        if (method === 'get_prop') {
-            throw new MiioError('device rejected get_prop', 'DEVICE', -5001);
-        }
         if (method === 'get_properties') {
-            return params.map(p => ({ ...p, code: 0, value: p.did === 'mode' ? 2 : p.did === 'power' }));
+            return params.map(p => ({ ...p, code: 0, value: JSQ5_VALUES[`${p.siid}/${p.piid}`] }));
         }
-        return [ { code: 0 } ];
+        if (method === 'set_properties') {
+            return params.map(p => ({ did: p.did, siid: p.siid, piid: p.piid, code: 0 }));
+        }
+        throw new Error(`unexpected ${method}`);
     });
     const h = new Humidifier(dev);
-    h.model = 'deerma.humidifier.jsqs';
+    h.model = 'deerma.humidifier.jsq5';
     const state = await h.read();
     assert.equal(h.protocol, 'miot');
-    assert.equal(state.power, true);
-    assert.equal(state.mode, 2);
-    await h.setTargetHumidity(45);
-    assert.deepEqual(dev.calls.at(-1), {
-        method: 'set_properties',
-        params: [ { did: 'target_humidity', siid: 2, piid: 6, value: 45 } ],
+    assert.deepEqual(
+        dev.calls[0].params.map(p => `${p.siid}/${p.piid}`).sort(),
+        Object.keys(JSQ5_VALUES).sort(),
+        'all spec properties requested in one call',
+    );
+    assert.deepEqual(state, {
+        power: true,
+        fault: 0,
+        mode: 4,
+        target_humidity: 55,
+        humidity: 43,
+        temperature: 22.5,
+        buzzer: false,
+        led: true,
+        no_water: false,
+        tank_removed: false,
     });
+
+    await h.setPower(false);
+    await h.setMode(2);
+    await h.setTargetHumidity(78); // 40-80 on MIoT
+    await h.setTargetHumidity(95);
+    await h.setLed(false);
+    await h.setBuzzer(true);
+    const sets = dev.calls.filter(c => c.method === 'set_properties').map(c => c.params[0]);
+    assert.deepEqual(sets, [
+        { did: 'power', siid: 2, piid: 1, value: false },
+        { did: 'mode', siid: 2, piid: 5, value: 2 },
+        { did: 'target_humidity', siid: 2, piid: 6, value: 78 },
+        { did: 'target_humidity', siid: 2, piid: 6, value: 80 },
+        { did: 'led', siid: 6, piid: 1, value: false },
+        { did: 'buzzer', siid: 5, piid: 1, value: true },
+    ]);
+});
+
+test('MIoT: property with error code stays undefined, rejected set is an error', async () => {
+    const dev = fakeDevice((method, params) => {
+        if (method === 'get_properties') {
+            return params.map(p => (p.did === 'temperature' ? { ...p, code: -4001 } : { ...p, code: 0, value: 1 }));
+        }
+        return [ { code: -4004 } ];
+    });
+    const h = new Humidifier(dev);
+    h.model = 'deerma.humidifier.jsq5';
+    const state = await h.read();
+    assert.equal(state.temperature, undefined);
+    assert.equal(state.fault, 1);
+    await assert.rejects(h.setLed(true), e => e.code === 'DEVICE' && e.deviceCode === -4004);
 });
 
 test('unknown model: readable error instead of a silent MIoT guess', async () => {
@@ -110,7 +156,7 @@ test('unknown model: readable error instead of a silent MIoT guess', async () =>
     });
     const h = new Humidifier(dev);
     h.model = 'deerma.humidifier.jsq';
-    await assert.rejects(h.read(), e => e.code === 'DEVICE' && /no MIoT mapping/.test(e.message));
+    await assert.rejects(h.read(), e => e.code === 'DEVICE' && /no MIoT table/.test(e.message));
     assert.equal(h.protocol, null);
 });
 

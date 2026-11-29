@@ -4,9 +4,9 @@
     "version": "0.1.0",
     "news": {
       "0.1.0": {
-        "en": "Initial release: local miIO control (power, mode, target humidity, LED, buzzer) with own protocol implementation",
-        "de": "Erste Version: lokale miIO-Steuerung (Ein/Aus, Modus, Zielfeuchte, LED, Signalton) mit eigener Protokoll-Implementierung",
-        "pl": "Pierwsza wersja: lokalne sterowanie miIO (zasilanie, tryb, wilgotnosc docelowa, LED, sygnal) z wlasna implementacja protokolu"
+        "en": "Initial release: local MIoT control of deerma.humidifier.jsq5 (power, mode, target humidity, LED, buzzer, fault), legacy miIO for jsq/jsq1, own protocol implementation",
+        "de": "Erste Version: lokale MIoT-Steuerung von deerma.humidifier.jsq5 (Ein/Aus, Modus, Zielfeuchte, LED, Signalton, Stoerung), Legacy-miIO fuer jsq/jsq1, eigene Protokoll-Implementierung",
+        "pl": "Pierwsza wersja: lokalne sterowanie MIoT deerma.humidifier.jsq5 (zasilanie, tryb, wilgotnosc docelowa, LED, sygnal, blad), legacy miIO dla jsq/jsq1, wlasna implementacja protokolu"
       }
     },
     "titleLang": {
@@ -15,9 +15,9 @@
       "pl": "Nawilzacz Xiaomi (Deerma, lokalnie)"
     },
     "desc": {
-      "en": "Controls the Xiaomi Mi Smart Antibacterial Humidifier locally over the miIO protocol (UDP 54321), no cloud.",
-      "de": "Steuert den Xiaomi Mi Smart Antibacterial Humidifier lokal ueber das miIO-Protokoll (UDP 54321), ohne Cloud.",
-      "pl": "Steruje nawilzaczem Xiaomi Mi Smart Antibacterial Humidifier lokalnie przez protokol miIO (UDP 54321), bez chmury."
+      "en": "Controls the Xiaomi Mi Smart Antibacterial Humidifier (deerma.humidifier.jsq5) locally over miIO/MIoT (UDP 54321), no cloud.",
+      "de": "Steuert den Xiaomi Mi Smart Antibacterial Humidifier (deerma.humidifier.jsq5) lokal ueber miIO/MIoT (UDP 54321), ohne Cloud.",
+      "pl": "Steruje nawilzaczem Xiaomi Mi Smart Antibacterial Humidifier (deerma.humidifier.jsq5) lokalnie przez miIO/MIoT (UDP 54321), bez chmury."
     },
     "platform": "Javascript/Node.js",
     "mode": "daemon",
@@ -34,7 +34,8 @@
       "xiaomi",
       "deerma",
       "humidifier",
-      "miio"
+      "miio",
+      "miot"
     ],
     "adminUI": {
       "config": "json"

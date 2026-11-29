@@ -7,7 +7,8 @@
 ## Polski
 
 Adapter ioBroker do **lokalnego** sterowania nawilżaczem **Xiaomi Mi Smart Antibacterial Humidifier**
-(Deerma, ZNJSQ01DEM, model miIO `deerma.humidifier.jsq`; ten sam zestaw komend obsługuje `jsq1` i `mjjsq`).
+(Deerma, model miIO **`deerma.humidifier.jsq5`**, MIoT, spec `deerma-jsq5:1`). Starsze `jsq` / `jsq1` / `mjjsq`
+obsługuje zestaw komend legacy.
 
 Bez chmury Xiaomi i bez dodatkowych zależności: protokół miIO (UDP 54321, AES-128-CBC) jest
 zaimplementowany w adapterze na `dgram` + `crypto` z Node.js.
@@ -35,7 +36,7 @@ narzędziem **Xiaomi Cloud Tokens Extractor**:
 <https://github.com/PiotrMachowski/Xiaomi-cloud-tokens-extractor>
 
 1. uruchom extractor na swoim komputerze i zaloguj się kontem Xiaomi (tym z Mi Home),
-2. odszukaj na liście nawilżacz (model `deerma.humidifier.jsq` lub podobny) — obok jest IP i token,
+2. odszukaj na liście nawilżacz (model `deerma.humidifier.jsq5`) — obok jest IP i token,
 3. wklej token w konfiguracji instancji.
 
 Ponowne sparowanie urządzenia w Mi Home **zmienia token** — wtedy trzeba go pobrać jeszcze raz.
@@ -55,16 +56,17 @@ Token jest zapisywany zaszyfrowany (`encryptedNative`) i nigdy nie trafia do log
 |---|---|---|---|
 | `power` | boolean | rw | włącz/wyłącz |
 | `mode` | number 1–4 | rw | 1 = niski, 2 = średni, 3 = wysoki, 4 = automat wg wilgotności docelowej |
-| `target_humidity` | number % | rw | 40–70; wartości spoza zakresu są przycinane |
+| `target_humidity` | number % | rw | 40–80 (jsq5/MIoT), 40–70 (legacy); wartości spoza zakresu są przycinane |
 | `humidity` | number % | r | wilgotność zmierzona przez urządzenie |
 | `temperature` | number °C | r | temperatura zmierzona przez urządzenie |
 | `led` | boolean | rw | podświetlenie wyświetlacza |
 | `buzzer` | boolean | rw | sygnał dźwiękowy przycisków |
 | `no_water` | boolean | r | brak wody w zbiorniku |
-| `tank_removed` | boolean | r | zbiornik zdjęty |
+| `tank_removed` | boolean | r | zbiornik zdjęty (MIoT 7/2 „the-tank-filed” — znaczenie do potwierdzenia na żywo) |
+| `fault` | number | r | MIoT 2/2: 0 = OK, 1 = brak wody, 2 = „Water Separation” (zapewne zdjęty zbiornik); tylko MIoT |
 | `last_update` | number | r | czas ostatniego udanego odczytu (unix, **sekundy**) — watchdog dla Loxone |
 | `info.connection` | boolean | r | urządzenie odpowiada |
-| `info.model` | string | r | z `miIO.info`, np. `deerma.humidifier.jsq` |
+| `info.model` | string | r | z `miIO.info`, np. `deerma.humidifier.jsq5` |
 | `info.firmware` | string | r | z `miIO.info` |
 | `info.protocol` | string | r | `legacy` albo `miot` — który zestaw komend działa |
 
@@ -76,21 +78,34 @@ stanu połączenia (bez powtórek co cykl).
 
 ### Protokół
 
-Komendy legacy, jak `AirHumidifierMjjsq` w python-miio:
+Wybór na podstawie modelu z `miIO.info` (odczytywanego przy starcie):
 
-- odczyt: `get_prop` dla `OnOff_State`, `Humidifier_Gear`, `HumiSet_Value`, `Humidity_Value`,
-  `TemperatureValue`, `Led_State`, `TipSound_State`, `waterstatus`, `watertankstatus`
-  (po jednej właściwości na zapytanie, tak jak w python-miio),
-- zapis: `Set_OnOff`, `Set_HumidifierGears`, `Set_HumiValue`, `SetLedState`, `SetTipSound_Status`.
+**MIoT** — `deerma.humidifier.jsq5` (oraz `jsqs`, ta sama tabela): jedno `get_properties` na cykl,
+zapis przez `set_properties`.
 
-Jeśli urządzenie odrzuci `get_prop`, a model z `miIO.info` to `deerma.humidifier.jsqs` lub `jsq5`,
-adapter przełącza się na MIoT (`get_properties` / `set_properties`, siid/piid z miot-spec.org).
-Dla innych modeli loguje czytelny błąd z nazwą modelu.
+| Stan | siid/piid | Wartości |
+|---|---|---|
+| `power` | 2/1 | bool |
+| `fault` | 2/2 | 0 OK, 1 brak wody, 2 Water Separation |
+| `mode` | 2/5 | 1–3 poziomy, 4 automat |
+| `target_humidity` | 2/6 | 40–80 |
+| `humidity` | 3/1 | % |
+| `temperature` | 3/7 | °C |
+| `buzzer` | 5/1 | bool |
+| `led` | 6/1 | bool |
+| `no_water` | 7/1 | bool |
+| `tank_removed` | 7/2 | bool, „the-tank-filed” |
+
+**Legacy** — pozostałe modele (`jsq`, `jsq1`, `mjjsq`), jak `AirHumidifierMjjsq` w python-miio:
+`get_prop` po jednej właściwości (`OnOff_State`, `Humidifier_Gear`, `HumiSet_Value`, `Humidity_Value`,
+`TemperatureValue`, `Led_State`, `TipSound_State`, `waterstatus`, `watertankstatus`), zapis
+`Set_OnOff`, `Set_HumidifierGears`, `Set_HumiValue`, `SetLedState`, `SetTipSound_Status`.
+Gdy model nie ma tabeli MIoT, a urządzenie odrzuci `get_prop`, adapter loguje czytelny błąd z nazwą modelu.
 
 Test na żywo bez ioBrokera (token tylko w zmiennej środowiskowej):
 
 ```bash
-XIAOMI_TOKEN=<token> node tools/smoke-test.js 192.168.0.150 --batch --toggle-led
+XIAOMI_TOKEN=<token> node tools/smoke-test.js 192.168.0.150 --toggle-led
 ```
 
 ### Licencja
@@ -102,7 +117,8 @@ MIT © 2026 Piotr Kalbarczyk
 ## English
 
 ioBroker adapter for **local** control of the **Xiaomi Mi Smart Antibacterial Humidifier**
-(Deerma, ZNJSQ01DEM, miIO model `deerma.humidifier.jsq`; `jsq1` and `mjjsq` share the command set).
+(Deerma, miIO model **`deerma.humidifier.jsq5`**, MIoT, spec `deerma-jsq5:1`). Older `jsq` / `jsq1` / `mjjsq`
+are handled with the legacy command set.
 
 No Xiaomi cloud and no extra runtime dependencies: the miIO protocol (UDP 54321, AES-128-CBC) is
 implemented on top of Node's `dgram` + `crypto`.
@@ -147,13 +163,14 @@ Re-pairing the device in Mi Home **changes the token**. The token is stored encr
 |---|---|---|---|
 | `power` | boolean | rw | on/off |
 | `mode` | number 1–4 | rw | 1 = low, 2 = medium, 3 = high, 4 = auto (target humidity) |
-| `target_humidity` | number % | rw | 40–70, out-of-range values are clamped |
+| `target_humidity` | number % | rw | 40–80 (jsq5/MIoT), 40–70 (legacy), out-of-range values are clamped |
 | `humidity` | number % | r | measured by the device |
 | `temperature` | number °C | r | measured by the device |
 | `led` | boolean | rw | display light |
 | `buzzer` | boolean | rw | key beep |
 | `no_water` | boolean | r | water tank empty |
-| `tank_removed` | boolean | r | water tank removed |
+| `tank_removed` | boolean | r | water tank removed (MIoT 7/2 "the-tank-filed", meaning to be confirmed) |
+| `fault` | number | r | MIoT 2/2: 0 OK, 1 no water, 2 water separation; MIoT only |
 | `last_update` | number | r | last successful read (unix, **seconds**) |
 | `info.connection` | boolean | r | device answers |
 | `info.model` | string | r | from `miIO.info` |
@@ -166,15 +183,18 @@ with `ack=true` and the value the device actually reports. Loss of connection se
 
 ### Protocol
 
-Legacy miIO commands as in python-miio's `AirHumidifierMjjsq` (`get_prop`, one property per request;
-`Set_OnOff`, `Set_HumidifierGears`, `Set_HumiValue`, `SetLedState`, `SetTipSound_Status`).
-If `get_prop` is rejected and the model is `deerma.humidifier.jsqs` or `jsq5`, the adapter switches
-to MIoT `get_properties` / `set_properties`; for other models it logs a readable error.
+Chosen from the model reported by `miIO.info` at start-up:
+
+- **MIoT** for `deerma.humidifier.jsq5` (and `jsqs`, same table): one `get_properties` per cycle,
+  writes via `set_properties`; siid/piid as in the table in the Polish section above.
+- **Legacy** for other models (`jsq`, `jsq1`, `mjjsq`) as in python-miio's `AirHumidifierMjjsq`
+  (`get_prop`, one property per request; `Set_OnOff`, `Set_HumidifierGears`, `Set_HumiValue`,
+  `SetLedState`, `SetTipSound_Status`). Unknown models that reject `get_prop` produce a readable error.
 
 Live test without ioBroker:
 
 ```bash
-XIAOMI_TOKEN=<token> node tools/smoke-test.js 192.168.0.150 --batch --toggle-led
+XIAOMI_TOKEN=<token> node tools/smoke-test.js 192.168.0.150 --toggle-led
 ```
 
 `npm test` runs the protocol unit tests (packet compared byte-for-byte with python-miio, plus a
