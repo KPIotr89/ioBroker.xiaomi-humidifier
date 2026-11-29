@@ -183,3 +183,59 @@ test('client: device error is not retried', async () => {
         server.close();
     }
 });
+
+// ------------------------------------------------------------- token masking in logs
+
+// Fake value standing in for the token a device returns in miIO.info.
+const INFO_TOKEN = 'cafebabe0000111122223333deadbeef';
+const INFO_REPLY = {
+    life: 1234,
+    model: 'deerma.humidifier.jsq5',
+    token: INFO_TOKEN,
+    fw_ver: '2.1.3_0024',
+    ap: { ssid: 'home', bssid: 'AA:BB:CC:DD:EE:FF', rssi: -50 },
+    netif: { localIp: '192.168.0.150' },
+};
+
+test('redact masks every key containing "token", nested and case-insensitive, without mutating', () => {
+    const input = { result: { ...INFO_REPLY, nested: [ { Token: 'x' }, { miio_token: 'y' } ] } };
+    const out = miio.redact(input);
+    assert.equal(out.result.token, '***');
+    assert.equal(out.result.nested[0].Token, '***');
+    assert.equal(out.result.nested[1].miio_token, '***');
+    assert.equal(out.result.model, 'deerma.humidifier.jsq5');
+    assert.equal(input.result.token, INFO_TOKEN, 'original object untouched');
+    assert.ok(!miio.logJson(input).includes(INFO_TOKEN));
+});
+
+test('redactText masks the token in broken JSON (DECODE error message)', () => {
+    const broken = `{"id":5,"result":{"model":"x","token":"${INFO_TOKEN}","fw_ver":`;
+    const out = miio.redactText(broken);
+    assert.ok(!out.includes(INFO_TOKEN));
+    assert.ok(out.includes('"token":"***"'));
+    assert.throws(
+        () => miio.decodePayload(Buffer.from(broken)),
+        e => e.code === 'DECODE' && !e.message.includes(INFO_TOKEN),
+    );
+});
+
+test('client: debug log of miIO.info never contains the token', async () => {
+    const { server, port } = await startFakeDevice({ handler: () => ({ result: INFO_REPLY }) });
+    const lines = [];
+    const log = { debug: m => lines.push(m) };
+    const dev = new miio.MiioDevice({ ip: '127.0.0.1', port, token: TOKEN_HEX, timeout: 300, log });
+    try {
+        const info = await dev.send('miIO.info', []);
+        assert.equal(info.model, 'deerma.humidifier.jsq5');
+        const reply = lines.find(l => l.startsWith('miIO <<'));
+        assert.ok(reply, 'reply was logged');
+        assert.ok(reply.includes('"token":"***"'), reply);
+        for (const line of lines) {
+            assert.ok(!line.includes(INFO_TOKEN), `token leaked: ${line}`);
+            assert.ok(!line.includes(TOKEN_HEX), `configured token leaked: ${line}`);
+        }
+    } finally {
+        dev.close();
+        server.close();
+    }
+});
