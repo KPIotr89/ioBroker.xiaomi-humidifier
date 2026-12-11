@@ -1,8 +1,13 @@
 {
   "common": {
     "name": "xiaomi-humidifier",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "news": {
+      "0.1.2": {
+        "en": "Device code -9999 (user ack timeout) retried once and otherwise skipped silently; warning and info.connection=false only after 3 failed cycles in a row; 5 min polling while offline",
+        "de": "Geraetecode -9999 (user ack timeout) wird einmal wiederholt, sonst still uebersprungen; Warnung und info.connection=false erst nach 3 Fehlzyklen in Folge; 5 min Abfrage im Offline-Zustand",
+        "pl": "Kod urzadzenia -9999 (user ack timeout) ponawiany raz, inaczej cykl pomijany bez ostrzezenia; ostrzezenie i info.connection=false dopiero po 3 nieudanych cyklach z rzedu; odpytywanie co 5 min w stanie offline"
+      },
       "0.1.1": {
         "en": "Fix: info.connection stayed false - internal flag collided with Adapter.connected; token masked in debug logs",
         "de": "Fix: info.connection blieb false - interne Variable kollidierte mit Adapter.connected; Token in Debug-Logs maskiert",

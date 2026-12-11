@@ -6,12 +6,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('crypto');
-const dgram = require('dgram');
 const miio = require('../lib/miio');
+const { startFakeDevice } = require('./fake-device');
 
 // Dummy token used only by these tests - not a real device token.
-const TOKEN_HEX = '00112233445566778899aabbccddeeff';
-const TOKEN = Buffer.from(TOKEN_HEX, 'hex');
+const { TOKEN_HEX, TOKEN } = require('./fake-device');
 const md5 = b => crypto.createHash('md5').update(b).digest();
 
 // Reference packet built with python-miio 0.5.12 (miio/protocol.py, Message.build)
@@ -97,37 +96,6 @@ test('payload decoder strips trailing NUL and tolerates ",," quirk', () => {
 });
 
 // ------------------------------------------------------------- loopback simulator
-
-function startFakeDevice({ deviceId = 0x01020304, dropFirst = 0, handler }) {
-    return new Promise(resolve => {
-        const server = dgram.createSocket('udp4');
-        const seen = { hello: 0, requests: [] };
-        let toDrop = dropFirst;
-        server.on('message', (msg, rinfo) => {
-            if (msg.length === 32) {
-                seen.hello++;
-                const reply = Buffer.alloc(32, 0xff);
-                reply.writeUInt16BE(0x2131, 0);
-                reply.writeUInt16BE(32, 2);
-                reply.writeUInt32BE(0, 4);
-                reply.writeUInt32BE(deviceId, 8);
-                reply.writeUInt32BE(1000, 12);
-                server.send(reply, rinfo.port, rinfo.address);
-                return;
-            }
-            const req = miio.parsePacket(msg, TOKEN);
-            seen.requests.push({ ...req.payload, stamp: req.stamp, deviceId: req.deviceId });
-            if (toDrop > 0) {
-                toDrop--;
-                return; // simulate packet loss
-            }
-            const body = { id: req.payload.id, ...handler(req.payload) };
-            const out = miio.buildPacket({ token: TOKEN, deviceId, stamp: 1001, payload: body });
-            server.send(out, rinfo.port, rinfo.address);
-        });
-        server.bind(0, '127.0.0.1', () => resolve({ server, port: server.address().port, seen }));
-    });
-}
 
 test('client: hello, request, response on loopback', async () => {
     const { server, port, seen } = await startFakeDevice({ handler: p => ({ result: [ p.params[0] === 'OnOff_State' ? 1 : 0 ] }) });

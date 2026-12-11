@@ -1,6 +1,6 @@
 {
   "name": "iobroker.xiaomi-humidifier",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Local miIO/MIoT control of the Xiaomi Mi Smart Antibacterial Humidifier (Deerma, deerma.humidifier.jsq5) - no cloud, no extra runtime dependencies",
   "author": {
     "name": "Piotr Kalbarczyk",

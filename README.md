@@ -73,8 +73,13 @@ Token jest zapisywany zaszyfrowany (`encryptedNative`) i nigdy nie trafia do log
 Zapis z `ack=false` → komenda do urządzenia → natychmiastowy odczyt → stan z `ack=true` i wartością,
 którą faktycznie zgłasza nawilżacz. Odrzucona komenda wraca więc do rzeczywistej wartości.
 
-Brak odpowiedzi ustawia `info.connection=false`; ostrzeżenie w logu pojawia się tylko przy zmianie
-stanu połączenia (bez powtórek co cykl).
+Kod `-9999` („user ack timeout” – MCU nie odpowiedział modułowi Wi-Fi na czas) jest błędem
+przejściowym: odczyt jest ponawiany raz po ok. 1 s w tym samym cyklu, a jeśli to nie pomoże, cykl jest
+pomijany bez zmiany stanów (wpis tylko w debug). Ostrzeżenie w logu i `info.connection=false` pojawiają
+się dopiero po 3 kolejnych nieudanych cyklach (dowolny błąd, także brak odpowiedzi przy wyjętej
+wtyczce) – jedno ostrzeżenie na awarię, przy powrocie jeden wpis info „reachable again”. W stanie
+offline urządzenie jest odpytywane co 5 min (sezonowe odłączanie od prądu), po pierwszej udanej
+odpowiedzi wraca interwał z konfiguracji.
 
 ### Protokół
 
@@ -178,8 +183,14 @@ Re-pairing the device in Mi Home **changes the token**. The token is stored encr
 | `info.protocol` | string | r | `legacy` or `miot` |
 
 Writing with `ack=false` sends the command, reads the device back immediately and confirms the state
-with `ack=true` and the value the device actually reports. Loss of connection sets
-`info.connection=false` and logs a warning only when the connection state changes.
+with `ack=true` and the value the device actually reports.
+
+Device code `-9999` ("user ack timeout" - the MCU did not answer the Wi-Fi module in time) is treated
+as transient: the read is retried once after about 1 s in the same cycle; if that fails too, the cycle
+is skipped without touching any state (debug log only). A warning and `info.connection=false` follow
+only after 3 consecutive failed cycles (any error, including no reply when unplugged) - one warning per
+outage, one info "reachable again" on recovery. While offline the device is polled every 5 min
+(seasonal unplugging); the first successful reply restores the configured interval.
 
 ### Protocol
 
